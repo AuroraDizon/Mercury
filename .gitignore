@@ -1,0 +1,6 @@
+Mercury.exe
+/mercury
+*.key
+*.old
+*.new
+__pycache__/
