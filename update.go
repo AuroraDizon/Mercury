@@ -34,7 +34,10 @@ const (
 	updateAsset  = "Mercury.exe"
 	updateList   = "Mercury-update.json"
 	updateMaxExe = 200 << 20
+	githubAPI    = "https://api.github.com"
 )
+
+var updateAPI = githubAPI // another address only in tests (-ldflags "-X main.updateAPI=...")
 
 type update struct {
 	Version string `json:"version"`
@@ -107,14 +110,39 @@ func (a *App) wantsUpdates() bool {
 	return s.Updates == nil || *s.Updates
 }
 
+// watchUpdates looks every 12 hours; windowSocket also looks when a window opens, because
+// Mercury keeps running for a moment after its last window closes.
 func (a *App) watchUpdates() {
-	time.Sleep(8 * time.Second)
 	for {
-		if a.wantsUpdates() {
-			a.lookForUpdate("https://api.github.com")
-		}
 		time.Sleep(12 * time.Hour)
+		a.lookAgain()
 	}
+}
+
+// lookAgain looks for a new version, unless that's switched off or was done just now.
+func (a *App) lookAgain() {
+	a.mu.Lock()
+	soon := time.Since(a.looked) < 2*time.Minute
+	if !soon {
+		a.looked = time.Now()
+	}
+	a.mu.Unlock()
+	if !soon && a.wantsUpdates() {
+		a.lookForUpdate(updateAPI)
+	}
+}
+
+// checkNow is the "Check for updates" link: it gives the new version, or "" when this is the newest.
+func (a *App) checkNow() (string, error) {
+	if err := a.lookForUpdate(updateAPI); err != nil {
+		return "", err
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.update == nil {
+		return "", nil
+	}
+	return a.update.Version, nil
 }
 
 func (a *App) lookForUpdate(api string) error {
@@ -135,7 +163,7 @@ func (a *App) lookForUpdate(api string) error {
 	}
 	u := &update{Version: strings.TrimPrefix(rel.Tag, "v"), Page: rel.Page}
 	for _, x := range rel.Assets {
-		if !strings.HasPrefix(x.URL, "https://github.com/"+project+"/releases/download/") && api == "https://api.github.com" {
+		if !strings.HasPrefix(x.URL, "https://github.com/"+project+"/releases/download/") && api == githubAPI {
 			continue
 		}
 		switch x.Name {

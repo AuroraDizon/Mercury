@@ -43,6 +43,7 @@ type App struct {
 	windows   map[*window]bool
 	seen      time.Time // when the last window left (or the app started)
 	update    *update
+	looked    time.Time   // when Mercury last looked for a new version
 	swap      chan string // an update is ready to take over
 	okFile    string      // written when a window has opened, for the version before this one
 	count     int         // goes up with every state sent, so a late one can be told apart
@@ -252,6 +253,9 @@ func (a *App) windowSocket(w http.ResponseWriter, r *http.Request) {
 	}
 	a.mu.Unlock()
 	pop := win.role != "main"
+	if !pop {
+		go a.lookAgain()
+	}
 	if pop {
 		a.mu.Lock()
 		_, cid, _ := strings.Cut(win.role, ":")
@@ -464,6 +468,10 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, p string) {
 		}
 	case "/api/update":
 		err = a.startUpdate()
+	case "/api/update/check":
+		var v string
+		v, err = a.checkNow()
+		out = map[string]string{"version": v}
 	case "/api/pickkey":
 		out = map[string]string{"path": pickFile("Choose your private key")}
 	case "/api/connect":

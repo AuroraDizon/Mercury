@@ -87,8 +87,12 @@ const Look = (() => {
     if (!box) return;
     const at = box.querySelector(".setb")?.scrollTop || 0;
     box.replaceChildren(el("div", {class: "dlg-h"}, el("h2", {}, "Make it yours"), btn("x", "Close settings", toggle)), el("div", {class: "tabs"}, Object.entries(PAGES).map(([k, p]) => el("button", {"aria-pressed": String(k === tab), onclick: () => { tab = k; draw(); box.querySelector(".setb").scrollTop = 0; }}, p[0]))),
-      el("div", {class: "setb"}, PAGES[tab][1]()), el("small", {class: "ver"}, "Mercury " + (App.state?.version || "") + " by Solless · ", el("button", {class: "lnk", onclick: licenses}, "Licenses")));
+      el("div", {class: "setb"}, PAGES[tab][1]()), el("small", {class: "ver"}, "Mercury " + (App.state?.version || "") + " by Solless · ", el("button", {class: "lnk", onclick: checkNow}, "Check for updates"), " · ", el("button", {class: "lnk", onclick: licenses}, "Licenses")));
     box.querySelector(".setb").scrollTop = at;
+  }
+  async function checkNow(e){
+    const b = e.currentTarget; b.disabled = true;
+    try { const {version} = await api("update/check"); toast(version ? "Mercury " + version + " is out. Press Update at the top right." : "You have the newest version."); } catch (x){ oops(x); } finally { b.disabled = false; }
   }
   async function licenses(){ const t = await (await fetch("/licenses.txt")).text(); dialog("Licenses", b => b.append(el("pre", {class: "lic"}, t)), "wide"); }
   function toggle(){ if (box){ box.remove(); box = null; return; } box = el("aside", {class: "drawer glass", "aria-label": "Settings"}); document.body.append(box); draw(); box.onkeydown = e => { if (e.key === "Escape") toggle(); }; }
