@@ -404,3 +404,6 @@ func tag(h uintptr, exe string) bool {
 	set(5, "Mercury.Desktop")
 	return true
 }
+
+func winBuild() uint32 { return windows.RtlGetVersion().BuildNumber }
+func pcUser() string   { return os.Getenv("USERNAME") }

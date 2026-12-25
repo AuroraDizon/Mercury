@@ -32,6 +32,7 @@ type Conn struct {
 	Home   string `json:"home"`
 	NoFile string `json:"noFiles,omitempty"` // why files aren't available
 	Dead   string `json:"dead,omitempty"`    // why the connection ended
+	PC     bool   `json:"pc,omitempty"`      // not a server: this PC, for PowerShell
 
 	cli   *ssh.Client
 	files *sftp.Client // browsing
@@ -357,7 +358,7 @@ func (a *App) disconnect(id string) {
 	for _, t := range end {
 		t.finish("Disconnected.")
 	}
-	if c != nil {
+	if c != nil && c.cli != nil {
 		c.cli.Close()
 	}
 	a.changed()
@@ -376,34 +377,39 @@ type Term struct {
 	Conn  string `json:"conn"`
 	Title string `json:"title"`
 	Ended string `json:"ended,omitempty"`
+	PC    bool   `json:"pc,omitempty"` // PowerShell on this PC
 
 	mu   sync.Mutex
 	cond *sync.Cond
 	buf  []byte
 	base int64 // where buf starts, counted from the first byte ever
 	subs map[*termSub]bool
-	in   io.WriteCloser
-	ses  *ssh.Session
+	in   io.Writer
+	sh   shell
 }
 type termSub struct{ acked int64 }
 
+func newTerm(conn string, in io.Writer, sh shell) *Term {
+	t := &Term{ID: newID(6), Conn: conn, subs: map[*termSub]bool{}, in: in, sh: sh}
+	t.cond = sync.NewCond(&t.mu)
+	return t
+}
+
 func (a *App) openTerm(conn, dir string, cols, rows int) (*Term, error) {
 	c := a.conn(conn)
-	if c == nil || c.Dead != "" {
+	if c == nil || c.Dead != "" || c.cli == nil {
 		return nil, errors.New("That connection is closed.")
 	}
 	ses, err := c.cli.NewSession()
 	if err != nil {
 		return nil, errors.New("The server didn't allow another terminal: " + err.Error())
 	}
-	t := &Term{ID: newID(6), Conn: conn, subs: map[*termSub]bool{}, ses: ses}
-	t.cond = sync.NewCond(&t.mu)
 	ses.Setenv("COLORTERM", "truecolor") // most servers ignore this, which is fine
 	if err := ses.RequestPty("xterm-256color", max(rows, 2), max(cols, 2), ssh.TerminalModes{ssh.ECHO: 1, ssh.TTY_OP_ISPEED: 115200, ssh.TTY_OP_OSPEED: 115200}); err != nil {
 		ses.Close()
 		return nil, errors.New("The server didn't open a terminal: " + err.Error())
 	}
-	t.in, _ = ses.StdinPipe()
+	in, _ := ses.StdinPipe()
 	out, _ := ses.StdoutPipe()
 	if dir == "" {
 		err = ses.Shell()
@@ -414,19 +420,26 @@ func (a *App) openTerm(conn, dir string, cols, rows int) (*Term, error) {
 		ses.Close()
 		return nil, errors.New("The server didn't start a shell: " + err.Error())
 	}
+	t := newTerm(conn, in, sshShell{ses})
+	a.runTerm(t, "Terminal", out, "The session ended.", func() { ses.Wait() })
+	return t, nil
+}
+
+// runTerm numbers a terminal, puts it on the list, and keeps what it says until it ends.
+func (a *App) runTerm(t *Term, name string, out io.Reader, ended string, wait func()) {
 	a.mu.Lock()
 	n := 1
 	for used := true; used; {
 		used = false
 		for _, o := range a.terms {
-			if o.Conn == conn && o.Title == "Terminal "+strconv.Itoa(n) {
+			if o.Conn == t.Conn && o.Title == name+" "+strconv.Itoa(n) {
 				used = true
 				n++
 				break
 			}
 		}
 	}
-	t.Title = "Terminal " + strconv.Itoa(n)
+	t.Title = name + " " + strconv.Itoa(n)
 	a.terms[t.ID] = t
 	a.termOrder = append(a.termOrder, t.ID)
 	a.mu.Unlock()
@@ -441,12 +454,11 @@ func (a *App) openTerm(conn, dir string, cols, rows int) (*Term, error) {
 				break
 			}
 		}
-		ses.Wait()
-		t.finish("The session ended.")
+		wait()
+		t.finish(ended)
 		a.changed()
 	}()
 	a.changed()
-	return t, nil
 }
 
 func (t *Term) add(b []byte) {
@@ -478,7 +490,7 @@ func (t *Term) finish(why string) {
 	}
 	t.cond.Broadcast()
 	t.mu.Unlock()
-	t.ses.Close()
+	t.sh.Close()
 }
 
 func (a *App) closeTerm(id string) {

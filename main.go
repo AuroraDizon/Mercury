@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.0.3"
+const appVersion = "1.1.0"
 
 const firstPort = 47881
 
@@ -116,8 +116,15 @@ func main() {
 	}
 	os.Remove(sesFile)
 	a.mu.Lock()
+	for _, t := range a.terms {
+		if t.PC {
+			t.sh.Close()
+		}
+	}
 	for _, c := range a.conns {
-		c.cli.Close()
+		if c.cli != nil {
+			c.cli.Close()
+		}
 	}
 	a.mu.Unlock()
 	os.RemoveAll(filepath.Join(os.TempDir(), "Mercury"))

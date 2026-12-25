@@ -46,6 +46,7 @@ two screens. Close one and it slides back in. Your shell keeps running the whole
 - Full color, find, clickable links, copy and paste the way Windows does it
 - Asks before pasting several lines at once
 - If the connection drops, one press signs you back in
+- PowerShell on your own PC too, beside a server's terminals or in a tab of its own
 
 **Files**
 - Your PC and your server side by side, or one above the other
@@ -133,13 +134,14 @@ It also builds on Linux, for trying things out in an ordinary browser:
 |---|---|
 | `main.go`, `web.go` | Starting up, and the little web server only this PC can reach |
 | `ssh.go`, `files.go`, `jobs.go`, `open.go` | Signing in, terminals, files, copying, editing in a PC program |
+| `local.go`, `pty_windows.go` | PowerShell on this PC |
 | `store.go`, `servers.go` | What's saved, and bringing in servers from other programs |
 | `update.go` | One-click updates |
 | `win_windows.go`, `win_other.go` | Everything asked of Windows, and stand-ins for other systems |
 | `web/` | The window: `look.js` colors, `sky.js` stars, `term.js`, `files.js`, `app.js` |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
-`python3 tools/winres.py mercury.ico 1.0.3`. After changing `icon.png` or
+`python3 tools/winres.py mercury.ico 1.1.0`. After changing `icon.png` or
 `icon-small.svg` (the simpler one for small sizes), first run
 `node tools/icon.js && python3 tools/ico.py` (needs Playwright). After adding a library, run
 `tools/licenses.sh`.
@@ -152,9 +154,9 @@ updates from your own releases:
 1. `go run ./tools/signrelease -newkey update.key` makes a key and prints its public half. Keep
    `update.key` private and backed up.
 2. Put your repository and the public half at the top of `update.go`.
-3. For each release, run `go run ./tools/signrelease -key update.key -version 1.0.3 -out release Mercury.exe`
+3. For each release, run `go run ./tools/signrelease -key update.key -version 1.1.0 -out release Mercury.exe`
    and add `Mercury.exe`, `Mercury-update.json` and `Mercury-update.json.sig` to a release tagged
-   `v1.0.3`. Releases marked "pre-release" aren't seen.
+   `v1.1.0`. Releases marked "pre-release" aren't seen.
 
 Pull requests are welcome too. Small, focused changes are the easiest to look at.
 

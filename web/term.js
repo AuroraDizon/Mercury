@@ -9,8 +9,9 @@ const Terms = (() => {
 
   function get(id){
     if (live.has(id)) return live.get(id);
+    const pc = App.state.terms.find(t => t.id === id)?.pc, build = App.state.winBuild; // PowerShell's lines wrap Windows' way
     const t = {id, box: el("div", {class: "tbox"}), ended: ""};
-    const x = t.x = new Terminal({...options(), allowTransparency: true, allowProposedApi: true, scrollback: 10000, minimumContrastRatio: 1});
+    const x = t.x = new Terminal({...options(), allowTransparency: true, allowProposedApi: true, scrollback: 10000, ...(pc && build ? {windowsPty: {backend: "conpty", buildNumber: build}} : {}), minimumContrastRatio: 1});
     x.loadAddon(t.fit = new FitAddon.FitAddon()); x.loadAddon(t.find = new SearchAddon.SearchAddon()); x.loadAddon(new Unicode11Addon.Unicode11Addon()); x.unicode.activeVersion = "11";
     x.loadAddon(new WebLinksAddon.WebLinksAddon((e, u) => { if (e.ctrlKey) api("link", {path: u}).catch(oops); else toast("Hold Ctrl and click to open the link."); }));
     x.open(t.box);
@@ -86,13 +87,13 @@ const Terms = (() => {
     draw(){
       const l = this.list(); if (!l.some(t => t.id === this.at)) this.at = l[l.length - 1]?.id || "";
       if (!l.length && !this.first && !this.conn.dead){ this.first = true; this.open(); }
-      this.tabs.replaceChildren(...l.map(t => el("div", {class: "ttab" + (t.id === this.at ? " on" : "") + (t.ended ? " ended" : "")}, el("button", {role: "tab", "aria-selected": String(t.id === this.at), onclick: () => { this.at = t.id; this.draw(); this.focus(); }}, el("i"), t.title), btn("x", "Close " + t.title, () => this.close(t.id), "tiny"))), btn("plus", "Another terminal (Ctrl+Shift+T)", () => this.open(), "small"));
+      this.tabs.replaceChildren(...l.map(t => el("div", {class: "ttab" + (t.id === this.at ? " on" : "") + (t.ended ? " ended" : "")}, el("button", {role: "tab", "aria-selected": String(t.id === this.at), onclick: () => { this.at = t.id; this.draw(); this.focus(); }}, el("i"), t.title), btn("x", "Close " + t.title, () => this.close(t.id), "tiny"))), btn("plus", "Another terminal (Ctrl+Shift+T)", () => this.open(), "small"), this.conn.pc ? "" : btn("pc", "PowerShell on this PC", () => this.open(true), "small"));
       const t = this.at && get(this.at);
       this.head.replaceChildren(this.tabs, el("div", {class: "tools"}, t ? btn("find", "Find (Ctrl+Shift+F)", () => findBar(t)) : "", t ? btn("more", "More", e => { const r = e.currentTarget.getBoundingClientRect(); more(t, r.left, r.bottom + 4); }) : "", App.popButton("term", this.conn)));
       if (t){ if (this.stage.firstChild !== t.box){ this.stage.replaceChildren(t.box); requestAnimationFrame(() => fit(t)); } }
       else this.stage.replaceChildren(el("div", {class: "empty"}, this.conn.dead ? "" : el("button", {class: "btn main", onclick: () => this.open()}, icon("term"), "Open a terminal")));
     }
-    async open(){ if (this.opening) return; this.opening = true; try { const r = await api("term/open", {conn: this.conn.id, cols: 100, rows: 30}); this.at = r.id; await App.refresh(); this.focus(); } catch (e){ oops(e); } this.opening = false; }
+    async open(pc = !!this.conn.pc){ if (this.opening) return; this.opening = true; try { const r = await api("term/open", {conn: this.conn.id, pc, cols: 100, rows: 30}); this.at = r.id; await App.refresh(); this.focus(); } catch (e){ oops(e); } this.opening = false; }
     async close(id){ const t = this.list().find(t => t.id === id); if (!t) return; if (!t.ended && !await ask("Close " + t.title + "?", "Anything still running in it stops.", "Close it")) return; drop(id); await api("term/close", {id}).catch(oops); App.refresh(); }
     step(n){ const l = this.list(); if (!l.length) return; this.at = l[(l.findIndex(t => t.id === this.at) + n + l.length) % l.length].id; this.draw(); this.focus(); }
     focus(){ setTimeout(() => this.at && live.get(this.at)?.x.focus(), 30); }

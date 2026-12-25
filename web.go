@@ -186,10 +186,10 @@ func (a *App) state() map[string]any {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	conns, terms, jobs := []Conn{}, []map[string]string{}, []jobView{}
+	conns, terms, jobs := []Conn{}, []map[string]any{}, []jobView{}
 	for _, id := range a.order {
 		if c := a.conns[id]; c != nil {
-			conns = append(conns, Conn{ID: c.ID, Server: c.Server, Name: c.Name, Addr: c.Addr, User: c.User, Host: c.Host, Color: c.Color, Home: c.Home, NoFile: c.NoFile, Dead: c.Dead})
+			conns = append(conns, Conn{ID: c.ID, Server: c.Server, Name: c.Name, Addr: c.Addr, User: c.User, Host: c.Host, Color: c.Color, Home: c.Home, NoFile: c.NoFile, Dead: c.Dead, PC: c.PC})
 		}
 	}
 	keep := a.termOrder[:0:0]
@@ -197,7 +197,7 @@ func (a *App) state() map[string]any {
 		if t := a.terms[id]; t != nil {
 			keep = append(keep, id)
 			t.mu.Lock()
-			terms = append(terms, map[string]string{"id": t.ID, "conn": t.Conn, "title": t.Title, "ended": t.Ended})
+			terms = append(terms, map[string]any{"id": t.ID, "conn": t.Conn, "title": t.Title, "ended": t.Ended, "pc": t.PC})
 			t.mu.Unlock()
 		}
 	}
@@ -222,7 +222,7 @@ func (a *App) state() map[string]any {
 		}
 	}
 	return map[string]any{"n": a.count, "update": up, "mains": mains, "servers": servers, "settings": settings, "pcMarks": marks, "conns": conns, "terms": terms, "jobs": jobs,
-		"popped": popped, "version": appVersion, "canSave": canProtect()}
+		"popped": popped, "version": appVersion, "winBuild": winBuild(), "canSave": canProtect()}
 }
 
 func (a *App) tell(kind string, v any) {
@@ -350,7 +350,7 @@ func (a *App) termSocket(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 			if m.Cols > 1 && m.Rows > 0 && m.Cols < 2000 && m.Rows < 2000 {
-				t.ses.WindowChange(m.Rows, m.Cols)
+				t.sh.Resize(m.Cols, m.Rows)
 			}
 			if m.Ack > 0 {
 				t.mu.Lock()
@@ -412,7 +412,7 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, p string) {
 		Cols, Rows                                     int
 		Paths, Marks                                   []string
 		MTime                                          int64
-		Recursive, Forget, Force                       bool
+		Recursive, Forget, Force, PC                   bool
 		Server                                         *Server
 		Settings                                       json.RawMessage
 		SignIn                                         *signIn
@@ -489,11 +489,17 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, p string) {
 		if err == nil {
 			out = map[string]string{"id": c.ID}
 		}
+	case "/api/here": // a tab for PowerShell alone
+		out = map[string]string{"id": a.openHere()}
 	case "/api/disconnect":
 		a.disconnect(q.ID)
 	case "/api/term/open":
 		var t *Term
-		if t, err = a.openTerm(q.Conn, q.Path, q.Cols, q.Rows); err == nil {
+		open := a.openTerm
+		if q.PC {
+			open = a.openLocalTerm
+		}
+		if t, err = open(q.Conn, q.Path, q.Cols, q.Rows); err == nil {
 			out = map[string]string{"id": t.ID}
 		}
 	case "/api/term/close":

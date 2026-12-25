@@ -121,7 +121,7 @@ class Pane {
     menu(x, y, [one && ["right", one.dir ? "Open" : "Open here", () => this.open(one.name), "Enter"], one && !one.dir && ["pop", "Open in its PC program", () => this.openPC(one.name)], one && null,
       s.length && !top && m ? [srv ? "down" : "up", "Copy to " + to, () => Files.send(this, false), "F5"] : false, s.length && !top && m ? ["right", "Move to " + to, () => Files.send(this, true), "F6"] : false, s.length && !top && ["both", "Make a copy here", () => Files.dup(this)], s.length && !top && null,
       one && !top && ["pen", "Rename", () => this.ren(), "F2"], s.length && !top && ["trash", srv ? "Delete" : "Recycle", () => this.del(), "Del"], s.length && srv && ["key", "Permissions…", () => this.chmod()], one && ["both", "Copy its path", () => navigator.clipboard.writeText(this.join(one.name)).then(() => toast("Copied."), oops)], s.length && null,
-      ["folder", "New folder", !top && (() => this.mkdir()), "F7"], ["plus", "New file", !top && (() => this.mkfile())], srv && ["term", "Open a terminal here", () => App.termAt(this.conn.id, one?.dir ? this.join(one.name) : this.path)], ["again", "Refresh", () => this.load()]]);
+      ["folder", "New folder", !top && (() => this.mkdir()), "F7"], ["plus", "New file", !top && (() => this.mkfile())], !top && ["term", srv ? "Open a terminal here" : "Open PowerShell here", () => App.termAt(this.conn.id, one?.dir ? this.join(one.name) : this.path, !srv)], ["again", "Refresh", () => this.load()]]);
   }
   /* dragging: between the panes, onto folders, and in from Windows itself */
   dnd(){

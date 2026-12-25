@@ -44,7 +44,7 @@ const App = (() => {
     bar(c); jobs();
     const stage = $(".stage", root);
     if (!c){ lastShape = "home"; stage.className = "stage"; stage.replaceChildren(home()); document.title = "Mercury"; return; }
-    const show = POP ? [POP.split(":")[0]] : ["term", "files"].filter(r => { if (isPop(r, c.id)){ put(r, c); return false; } return true; }).filter((r, _, a) => set.view === "both" || a.length < 2 || r === set.view);
+    const show = POP ? [POP.split(":")[0]] : (c.pc ? ["term"] : ["term", "files"]).filter(r => { if (isPop(r, c.id)){ put(r, c); return false; } return true; }).filter((r, _, a) => set.view === "both" || a.length < 2 || r === set.view);
     document.title = (POP ? (show[0] === "term" ? "Terminal" : "Files") + " · " : "") + c.name + " · Mercury";
     const shape = [c.id, show, wide()].join(), side = wide();
     const ps = show.map(r => panel(r, c));
@@ -53,7 +53,7 @@ const App = (() => {
       const dv = ps.length > 1 && divider(() => wide(), v => { set.cut = v; stage.style.setProperty("--cut", v); }, saveLook);
       // stacked: files above, terminal below; side by side: terminal left
       const l = side ? ps : [...ps].reverse();
-      stage.replaceChildren(...(ps.length > 1 ? [l[0].el, dv, l[1].el] : ps.length ? [ps[0].el] : [el("div", {class: "middle"}, el("div", {class: "card glass"}, el("h2", {}, "Both halves are in their own windows"), el("p", {class: "say"}, "Close one of them, or bring them back here."), el("div", {class: "acts"}, ["term", "files"].map(r => el("button", {class: "btn main", onclick: () => api("pop/home", {role: r + ":" + c.id})}, "Bring back " + (r === "term" ? "the terminal" : "the files"))))))]));
+      stage.replaceChildren(...(ps.length > 1 ? [l[0].el, dv, l[1].el] : ps.length ? [ps[0].el] : [el("div", {class: "middle"}, el("div", {class: "card glass"}, el("h2", {}, c.pc ? "PowerShell is in its own window" : "Both halves are in their own windows"), el("p", {class: "say"}, c.pc ? "Close it, or bring it back here." : "Close one of them, or bring them back here."), el("div", {class: "acts"}, (c.pc ? ["term"] : ["term", "files"]).map(r => el("button", {class: "btn main", onclick: () => api("pop/home", {role: r + ":" + c.id})}, "Bring back " + (r === "term" ? "the terminal" : "the files"))))))]));
     }
     stage.querySelector(".lost")?.remove();
     if (c.dead) stage.append(el("div", {class: "lost glass"}, el("b", {}, c.dead), el("button", {class: "btn main", onclick: () => again(c)}, "Connect again"), POP ? "" : el("button", {class: "btn", onclick: () => api("disconnect", {id: c.id})}, "Close")));
@@ -64,10 +64,10 @@ const App = (() => {
     const b = $(".bar", root), seg = (v, ico, name) => el("button", {"aria-pressed": String(set.view === v), title: name, onclick: () => { change("view", v); draw(); }}, icon(ico), el("span", {}, name));
     const out = c ? ["term", "files"].filter(r => isPop(r, c.id)) : [];
     b.replaceChildren(el("button", {class: "brand", title: POP ? "" : "Your servers", onclick: () => { if (!POP){ at = "home"; draw(); } }}, el("img", {src: "/icon-64.png", alt: ""}), el("span", {}, "Mercury")),
-      ...(POP ? [el("div", {class: "ctab on"}, el("span", {class: "cn"}, dot(c || {}), c?.name || ""))] : [el("nav", {class: "ctabs"}, state.conns.map(x => el("div", {class: "ctab" + (x.id === at ? " on" : "") + (x.dead ? " dead" : "")}, el("button", {class: "cn", title: x.user + "@" + x.addr, onclick: () => { at = x.id; draw(); }}, dot(x), x.name), btn("x", "Disconnect from " + x.name, () => leave(x), "tiny"))), btn("plus", "Another server", () => { at = "home"; draw(); }, "small"))]),
+      ...(POP ? [el("div", {class: "ctab on"}, el("span", {class: "cn"}, dot(c || {}), c?.name || ""))] : [el("nav", {class: "ctabs"}, state.conns.map(x => el("div", {class: "ctab" + (x.id === at ? " on" : "") + (x.dead ? " dead" : "")}, el("button", {class: "cn", title: x.pc ? "PowerShell on this PC" : x.user + "@" + x.addr, onclick: () => { at = x.id; draw(); }}, dot(x), x.name), btn("x", x.pc ? "Close" : "Disconnect from " + x.name, () => leave(x), "tiny"))), btn("plus", "Another server", () => { at = "home"; draw(); }, "small"))]),
       el("div", {class: "right"}, POP ? "" : updateButton(), ...out.map(r => POP ? "" : el("button", {class: "btn back", title: "Bring it back into this window", onclick: () => api("pop/home", {role: r + ":" + c.id})}, icon("dock"), r === "term" ? "Terminal" : "Files")),
-        c && !POP && !out.length ? el("div", {class: "seg", role: "group", "aria-label": "What to show"}, seg("term", "term", "Terminal"), seg("both", wide() ? "both" : "rows", "Both"), seg("files", "files", "Files")) : "",
-        c && !POP && !out.length && set.view === "both" ? btn(wide() ? "rows" : "both", wide() ? "One above the other" : "Side by side", () => { change("flow", wide() ? "stack" : "side"); draw(); }) : "",
+        c && !c.pc && !POP && !out.length ? el("div", {class: "seg", role: "group", "aria-label": "What to show"}, seg("term", "term", "Terminal"), seg("both", wide() ? "both" : "rows", "Both"), seg("files", "files", "Files")) : "",
+        c && !c.pc && !POP && !out.length && set.view === "both" ? btn(wide() ? "rows" : "both", wide() ? "One above the other" : "Side by side", () => { change("flow", wide() ? "stack" : "side"); draw(); }) : "",
         btn("star", set.stars ? "Turn the stars off" : "Turn the stars on", () => { change("stars", !set.stars); draw(); Look.draw(); }, set.stars ? "lit" : ""), btn("gear", "Make it yours", Look.toggle)));
   }
   function updateButton(){
@@ -84,7 +84,7 @@ const App = (() => {
     if (POP) return btn("dock", "Put it back in the main window", () => window.close());
     return btn("pop", "Pop out into its own window", () => { const w = window.open("/?pop=" + role + ":" + c.id, "mercury-" + role + "-" + c.id, "popup,width=" + Math.min(1100, screen.availWidth - 80) + ",height=" + Math.min(760, screen.availHeight - 80)); if (!w) toast("The window couldn't open.", true); });
   }
-  async function leave(c){ const n = state.terms.filter(t => t.conn === c.id && !t.ended).length, busy = state.jobs.some(j => (j.from === c.id || j.to === c.id) && (j.state === "copying" || j.state === "counting")); if (!c.dead && (n || busy) && !await ask("Disconnect from " + c.name + "?", busy ? "Files are still being copied. That stops too." : plural(n, "terminal") + " will close, and anything running in " + (n > 1 ? "them" : "it") + " stops.", "Disconnect")) return; api("disconnect", {id: c.id}).catch(oops); }
+  async function leave(c){ const n = state.terms.filter(t => t.conn === c.id && !t.ended).length, busy = state.jobs.some(j => (j.from === c.id || j.to === c.id) && (j.state === "copying" || j.state === "counting")); if (!c.dead && (n || busy) && !await ask(c.pc ? "Close PowerShell?" : "Disconnect from " + c.name + "?", busy ? "Files are still being copied. That stops too." : plural(n, "terminal") + " will close, and anything running in " + (n > 1 ? "them" : "it") + " stops.", c.pc ? "Close it" : "Disconnect")) return; api("disconnect", {id: c.id}).catch(oops); }
 
   /* ---- home: the saved servers */
   function home(){
@@ -92,8 +92,10 @@ const App = (() => {
       const b = el("div", {class: "scard glass", style: s.color ? "--c:" + s.color : ""}, el("button", {class: "go", onclick: () => on ? (at = on.id, draw()) : connect(s)}, el("i", {class: "orb"}), el("b", {}, s.name), el("small", {}, s.user + "@" + s.host + (s.port !== 22 ? ":" + s.port : "")), el("em", {}, on ? "Connected" : s.auth === "key" ? "Key file" : s.auth === "agent" ? "Windows SSH agent" : "Password")), btn("more", "More for " + s.name, e => under(e, [["term", "Connect", () => connect(s)], ["pen", "Edit…", () => edit(s)], ["key", "Forget its identity…", () => forget(s)], null, ["trash", "Remove from this list", () => del(s)]]), "small"));
       return b; });
     return el("div", {class: "middle home"}, el("img", {class: "hero", src: "/icon-256.png", alt: ""}), el("h1", {}, "Mercury"), el("p", {class: "tag"}, state.servers.length ? "Where to?" : "Messenger to your servers"),
-      el("div", {class: "srvs"}, cards, el("button", {class: "scard glass add", onclick: () => edit()}, icon("plus"), "Add a server")), el("button", {class: "btn ghost", onclick: bringIn}, "Bring in servers from WinSCP or PuTTY"));
+      el("div", {class: "srvs"}, cards, el("button", {class: "scard glass add", onclick: () => edit()}, icon("plus"), "Add a server"),
+      el("button", {class: "scard glass add", onclick: here}, icon("pc"), "PowerShell on this PC")), el("button", {class: "btn ghost", onclick: bringIn}, "Bring in servers from WinSCP or PuTTY"));
   }
+  async function here(){ try { const r = await api("here"); at = r.id; await refresh(); panels.get("term:" + r.id)?.focus(); } catch (e){ oops(e); } }
   async function del(s){ if (await ask("Remove " + s.name + "?", "Mercury forgets how to connect to it, and its saved password if there is one. Nothing changes on the server.", "Remove", {danger: true})) api("server/delete", {id: s.id}).catch(oops); }
   async function forget(s){ if (await ask("Forget who " + s.name + " is?", "Only do this if you know the server was reinstalled or replaced. Next time, Mercury shows you its new fingerprint and asks again.", "Forget it", {danger: true})) api("server/forgetkey", {id: s.id}).then(() => toast("Forgotten."), oops); }
   const SWATCH = ["", "#d9a441", "#ec8160", "#f0a6bf", "#bb9cf0", "#8aa4ff", "#6fc7df", "#8fe3a8"];
@@ -152,10 +154,10 @@ const App = (() => {
     if (j.errors.length){ tray = true; jobs(); toast((j.filesOK ? "Some files weren't copied. " : "") + j.errors[0], true); } else if (j.state === "done") toast(j.filesOK || !j.skipped ? j.title + (j.move ? " moved." : " copied.") : "Nothing copied; it was all there already."); }
   function refreshDir(fs, dir){ for (const p of Files.panels) p.changed(fs, dir); }
 
-  async function termAt(id, dir){
+  async function termAt(id, dir, pc = false){
     const c = state.conns.find(c => c.id === id); if (!c) return;
     try {
-      const r = await api("term/open", {conn: id, cols: 100, rows: 30, path: dir});
+      const r = await api("term/open", {conn: id, pc, cols: 100, rows: 30, path: dir});
       if (POP || isPop("term", id)) return toast("Opened in the terminal panel.");
       if (set.view === "files") change("view", "both");
       const p = panel("term", c); p.at = r.id; await refresh(); p.focus();
