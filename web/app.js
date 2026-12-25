@@ -63,7 +63,7 @@ const App = (() => {
   function bar(c){
     const b = $(".bar", root), seg = (v, ico, name) => el("button", {"aria-pressed": String(set.view === v), title: name, onclick: () => { change("view", v); draw(); }}, icon(ico), el("span", {}, name));
     const out = c ? ["term", "files"].filter(r => isPop(r, c.id)) : [];
-    b.replaceChildren(el("button", {class: "brand", title: POP ? "" : "Your servers", onclick: () => { if (!POP){ at = "home"; draw(); } }}, el("img", {src: "/icon-256.png", alt: ""}), el("span", {}, "Mercury")),
+    b.replaceChildren(el("button", {class: "brand", title: POP ? "" : "Your servers", onclick: () => { if (!POP){ at = "home"; draw(); } }}, el("img", {src: "/icon-64.png", alt: ""}), el("span", {}, "Mercury")),
       ...(POP ? [el("div", {class: "ctab on"}, el("span", {class: "cn"}, dot(c || {}), c?.name || ""))] : [el("nav", {class: "ctabs"}, state.conns.map(x => el("div", {class: "ctab" + (x.id === at ? " on" : "") + (x.dead ? " dead" : "")}, el("button", {class: "cn", title: x.user + "@" + x.addr, onclick: () => { at = x.id; draw(); }}, dot(x), x.name), btn("x", "Disconnect from " + x.name, () => leave(x), "tiny"))), btn("plus", "Another server", () => { at = "home"; draw(); }, "small"))]),
       el("div", {class: "right"}, POP ? "" : updateButton(), ...out.map(r => POP ? "" : el("button", {class: "btn back", title: "Bring it back into this window", onclick: () => api("pop/home", {role: r + ":" + c.id})}, icon("dock"), r === "term" ? "Terminal" : "Files")),
         c && !POP && !out.length ? el("div", {class: "seg", role: "group", "aria-label": "What to show"}, seg("term", "term", "Terminal"), seg("both", wide() ? "both" : "rows", "Both"), seg("files", "files", "Files")) : "",

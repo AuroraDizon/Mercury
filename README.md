@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/screenshots/logo.png" width="180" alt="Mercury's logo: a silver planet with golden wings and a terminal prompt"></p>
+<p align="center"><img src="docs/screenshots/logo.png" width="180" alt="Mercury's logo: a silver planet inside the golden symbol for Mercury"></p>
 
 # Mercury
 
@@ -139,7 +139,8 @@ It also builds on Linux, for trying things out in an ordinary browser:
 | `web/` | The window: `look.js` colors, `sky.js` stars, `term.js`, `files.js`, `app.js` |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
-`python3 tools/winres.py mercury.ico 1.0.1`. After changing `icon.svg`, first run
+`python3 tools/winres.py mercury.ico 1.0.2`. After changing `icon.png` or
+`icon-small.svg` (the simpler one for small sizes), first run
 `node tools/icon.js && python3 tools/ico.py` (needs Playwright). After adding a library, run
 `tools/licenses.sh`.
 
@@ -151,9 +152,9 @@ updates from your own releases:
 1. `go run ./tools/signrelease -newkey update.key` makes a key and prints its public half. Keep
    `update.key` private and backed up.
 2. Put your repository and the public half at the top of `update.go`.
-3. For each release, run `go run ./tools/signrelease -key update.key -version 1.0.1 -out release Mercury.exe`
+3. For each release, run `go run ./tools/signrelease -key update.key -version 1.0.2 -out release Mercury.exe`
    and add `Mercury.exe`, `Mercury-update.json` and `Mercury-update.json.sig` to a release tagged
-   `v1.0.1`. Releases marked "pre-release" aren't seen.
+   `v1.0.2`. Releases marked "pre-release" aren't seen.
 
 Pull requests are welcome too. Small, focused changes are the easiest to look at.
 
