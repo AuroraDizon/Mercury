@@ -13,7 +13,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.1.0"
+const appVersion = "1.2.0"
 
 const firstPort = 47881
 
@@ -25,6 +25,7 @@ type session struct {
 func main() {
 	dir := flag.String("data", "", "folder to keep settings in")
 	noWindow := flag.Bool("no-window", false, "don't open a window; print its address (for testing)")
+	onPhone := flag.Bool("phone", false, "used by the Android app, which runs this program itself")
 	okFile := flag.String("updated", "", "written once the window is open (used by updates)")
 	flag.Parse()
 	if *dir == "" {
@@ -69,6 +70,9 @@ func main() {
 		}
 	}
 
+	if *onPhone {
+		beginPhone(func() { os.Remove(sesFile); os.Exit(0) })
+	}
 	st, err := openStore(*dir)
 	if err != nil {
 		stopWith("Mercury couldn't read its settings. " + err.Error())

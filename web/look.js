@@ -26,6 +26,7 @@ const SCHEMES = {
 const FONTS = {jetbrains: ["JetBrains Mono", "'JetBrains Mono'"], fira: ["Fira Code", "'Fira Code'"], cascadia: ["Cascadia (Windows)", "'Cascadia Mono','Cascadia Code',Consolas"], consolas: ["Consolas (Windows)", "Consolas"]};
 const DEFAULT = {sky: "mercury", colors: {}, stars: true, twinkle: true, falling: true, cloud: true, amount: 1, glass: .55, frost: 12, termGlass: .5, termStars: true, glow: .6,
   scheme: "sky", ansi: {}, font: "jetbrains", size: 15, uiFont: "inter", uiSize: 14, cursor: "bar", blink: true, copySelect: false, view: "both", flow: "auto", cut: .5, cutPane: .5, cutStack: .5, pcPane: true, hidden: false, askClose: true, updates: true};
+if (PHONE) Object.assign(DEFAULT, {size: 13, uiSize: 15, blink: false, view: "term"});
 let set = {...DEFAULT};
 
 const rgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
@@ -52,7 +53,7 @@ function applyLook(){
 let saveSoon;
 function change(k, v){ set[k] = v; applyLook(); clearTimeout(saveSoon); saveSoon = setTimeout(saveLook, 350); }
 const saveLook = () => { clearTimeout(saveSoon); saveSoon = 0; return api("settings", {settings: set}).catch(oops); };
-function gotLook(s){ s ||= {}; if (saveSoon) return; const now = JSON.stringify(set); set = {...DEFAULT, ...s, colors: s.colors || {}, ansi: s.ansi || {}}; if (JSON.stringify(set) !== now || !gotLook.once){ gotLook.once = true; applyLook(); } }
+function gotLook(s){ s ||= {}; if (saveSoon) return; const now = JSON.stringify(set); set = {...DEFAULT, ...s, colors: s.colors || {}, ansi: s.ansi || {}}; if (PHONE) set.pcPane = true, set.view === "both" && (set.view = "term"); if (JSON.stringify(set) !== now || !gotLook.once){ gotLook.once = true; applyLook(); } }
 
 const Look = (() => {
   let box = null, tab = "sky";
@@ -79,24 +80,24 @@ const Look = (() => {
       slide("size", "Size", 9, 28, 1, ["Small", "Big"]), pick("cursor", "Cursor", {bar: "Thin bar", block: "Block", underline: "Underline"}), onoff("blink", "Blinking cursor"), onoff("copySelect", "Copy as soon as I select"),
       el("h3", {}, "Your own terminal colors"), el("div", {class: "cols"}, ansi("background", "Background"), ansi("foreground", "Text"), ansi("cursor", "Cursor"), ANSI.map(a => ansi(a, a.replace("bright", "bright ").replace(/^./, c => c.toUpperCase()).toLowerCase().replace(/^./, c => c.toUpperCase()))))]],
     app: ["Layout", () => [
-      pick("flow", "Terminal and files", {auto: "Whatever fits the window", side: "Side by side", stack: "One above the other"}), onoff("pcPane", "Show this PC beside the server", "Off shows only the server's files."), onoff("hidden", "Show hidden files"),
-      pick("uiFont", "Lettering", {inter: "Inter", garamond: "EB Garamond, as in Sol Light", atkinson: "Atkinson Hyperlegible (easy to read)", system: "Windows"}), slide("uiSize", "Size", 12, 19, 1, ["Small", "Big"]), onoff("askClose", "Ask before closing with a terminal open"), onoff("updates", "Look for new versions", "Asks GitHub now and then. Nothing about you is sent."),
+      PHONE ? "" : pick("flow", "Terminal and files", {auto: "Whatever fits the window", side: "Side by side", stack: "One above the other"}), PHONE ? "" : onoff("pcPane", "Show this PC beside the server", "Off shows only the server's files."), onoff("hidden", "Show hidden files"),
+      pick("uiFont", "Lettering", {inter: "Inter", garamond: "EB Garamond, as in Sol Light", atkinson: "Atkinson Hyperlegible (easy to read)", system: PHONE ? "The phone's own" : "Windows"}), slide("uiSize", "Size", 12, 19, 1, ["Small", "Big"]), PHONE ? "" : onoff("askClose", "Ask before closing with a terminal open"), onoff("updates", "Look for new versions", "Asks GitHub now and then. Nothing about you is sent."),
       el("button", {class: "btn", onclick: async () => { if (await ask("Start over?", "This puts every color and setting back to how Mercury came. Your servers stay.", "Put it back")) { set = {...DEFAULT, colors: {}, ansi: {}}; change("sky", "mercury"); App.draw(); draw(); } }}, "Put all settings back")]],
   };
   function draw(){
     if (!box) return;
     const at = box.querySelector(".setb")?.scrollTop || 0;
     box.replaceChildren(el("div", {class: "dlg-h"}, el("h2", {}, "Make it yours"), btn("x", "Close settings", toggle)), el("div", {class: "tabs"}, Object.entries(PAGES).map(([k, p]) => el("button", {"aria-pressed": String(k === tab), onclick: () => { tab = k; draw(); box.querySelector(".setb").scrollTop = 0; }}, p[0]))),
-      el("div", {class: "setb"}, PAGES[tab][1]()), el("small", {class: "ver"}, "Mercury " + (App.state?.version || "") + " by Solless · ", el("button", {class: "lnk", onclick: checkNow}, "Check for updates"), " · ", el("button", {class: "lnk", onclick: licenses}, "Licenses")));
+      el("div", {class: "setb"}, PAGES[tab][1]()), el("small", {class: "ver"}, "Mercury " + (App.state?.version || "") + " by Solless · ", el("button", {class: "lnk", onclick: licenses}, "Licenses")));
     box.querySelector(".setb").scrollTop = at;
   }
   async function checkNow(e){
-    const b = e.currentTarget; b.disabled = true;
-    try { const {version} = await api("update/check"); toast(version ? "Mercury " + version + " is out. Press Update at the top right." : "You have the newest version."); } catch (x){ oops(x); } finally { b.disabled = false; }
+    const b = e.currentTarget; b.disabled = true; b.classList.add("busy");
+    try { const {version} = await api("update/check"); toast(version ? "Mercury " + version + " is out." : "You have the newest version, " + App.state.version + "."); } catch (x){ oops(x); } finally { b.disabled = false; b.classList.remove("busy"); }
   }
   async function licenses(){ const t = await (await fetch("/licenses.txt")).text(); dialog("Licenses", b => b.append(el("pre", {class: "lic"}, t)), "wide"); }
   function toggle(){ if (box){ box.remove(); box = null; return; } box = el("aside", {class: "drawer glass", "aria-label": "Settings"}); document.body.append(box); draw(); box.onkeydown = e => { if (e.key === "Escape") toggle(); }; }
   document.addEventListener("change", e => { if (box?.contains(e.target) && e.target.tagName === "SELECT") App.draw(); });
   document.addEventListener("click", e => { if (box?.contains(e.target) && e.target.closest(".sw")) App.draw(); });
-  return {toggle, draw};
+  return {toggle, draw, checkNow};
 })();

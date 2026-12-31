@@ -1,5 +1,8 @@
 "use strict";
 /* Small helpers every part uses: making elements, talking to Mercury, dialogs, menus, icons. */
+const PHONE = / SollessPhone\b/.test(navigator.userAgent), HERE = PHONE ? "This phone" : "This PC", here_ = PHONE ? "this phone" : "this PC"; // in the Android app
+if (PHONE) document.documentElement.classList.add("phone");
+const Clipboard = {read: () => window.PhoneClip ? Promise.resolve(PhoneClip.read()) : navigator.clipboard.readText(), write: s => window.PhoneClip ? Promise.resolve(PhoneClip.write(s)) : navigator.clipboard.writeText(s)};
 const $ = (s, r = document) => r.querySelector(s);
 function el(tag, attrs = {}, ...kids){
   const e = document.createElement(tag);
@@ -21,7 +24,10 @@ const ICONS = {
   star: "M12 4l2.4 5.2 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19.2l1.2-5.6L4 9.8l5.6-.6z", eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
   folder: "M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5zM12 11v5M9.5 13.5h5", trash: "M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7M10.5 10.5v6M13.5 10.5v6",
   pen: "M5 19l1-4L16 5l3 3L9 18zM14 7l3 3", more: "M5.5 11.5h1v1h-1zM11.5 11.5h1v1h-1zM17.5 11.5h1v1h-1z", find: "M10.5 5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11zM15 15l5 5", key: "M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM11 12l8-8M16 7l3 3",
+  check: "M4 5h16v14H4zM8 12l3 3 5-6", bug: "M8.5 9a3.5 3.5 0 0 1 7 0M7 10h10v4a5 5 0 0 1-10 0zM12 10v9M4 8l3 2M20 8l-3 2M3.5 13.5H7M17 13.5h3.5M4.5 19l3-2M19.5 19l-3-2M9.5 4l1 2M14.5 4l-1 2",
   off: "M12 4v8M7 7a7 7 0 1 0 10 0", pc: "M4 5h16v11H4zM9 20h6M12 16v4", server: "M5 4h14v7H5zM5 13h14v7H5zM8 7.5h.01M8 16.5h.01", down: "M12 5v13M6 13l6 6 6-6", dock: "M20 4l-7 7M13 5v6h6M10 5H5v14h14v-5",
+  conv: "M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4", names: "M4 7h9M4 12h6M4 17h9M16 5v14M14 5h4M14 19h4", fix: "M9.5 5.5l9 9a3 3 0 0 1-4 4l-9-9a3 3 0 0 1 4-4zM11 11.5l1.5 1.5M8 7.5l8.5 8.5",
+  sort: "M3 6.5h5l1.5 2H15v4H3zM10 15.5h4l1.5 2H21v3.5H10zM6 12.5V18h4", zip: "M5 4h14v16H5zM12 4v2M12 8v2M12 12v2M10.5 16h3", unzip: "M5 9h14v11H5zM8 5l2-2M12 6V2M16 5l-2-2M12 12v2M10.5 16.5h3", twins: "M8 8h11v12H8zM5 16V4h11M11 13h5M11 16h5", undo: "M9 6L5 10l4 4M5 10h9a5 5 0 0 1 0 10h-3",
 };
 function icon(n){
   const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path");
@@ -37,10 +43,12 @@ async function api(path, body = {}){
   if (!r.ok) throw new Error(j.error || "Something went wrong (" + r.status + ").");
   return j;
 }
-function toast(text, bad){
-  const t = el("div", {class: "toast glass" + (bad ? " bad" : "")}, text);
+function toast(text, bad, act){ // act: [words, what it does]
+  const t = el("div", {class: "toast glass" + (bad ? " bad" : "")}, text, act ? el("button", {class: "btn small", onclick: act[1]}, act[0]) : "");
+  if (!bad) document.querySelectorAll(".toast:not(.bad)").forEach(t => t.remove()); // one at a time, so they never pile up over the buttons
+  if (act) document.querySelectorAll(".toast button").forEach(b => b.remove()); // only the last thing can be undone
   $("#toasts").append(t); while ($("#toasts").children.length > 4) $("#toasts").firstChild.remove();
-  setTimeout(() => t.classList.add("bye"), bad ? 9000 : 3500); setTimeout(() => t.remove(), bad ? 9400 : 3900);
+  setTimeout(() => t.classList.add("bye"), bad || act ? 9000 : 3500); setTimeout(() => t.remove(), bad || act ? 9400 : 3900);
   t.onclick = () => t.remove();
 }
 const oops = e => toast(e.message || String(e), true);
@@ -73,7 +81,7 @@ function menu(x, y, rows){
   const m = el("div", {class: "menu glass", role: "menu"}), was = document.activeElement;
   const shut = back => { m.remove(); removeEventListener("pointerdown", out, true); removeEventListener("blur", shut); if (back === true) was?.focus?.(); };
   const out = e => { if (!m.contains(e.target)) shut(); };
-  for (const r of rows.filter(r => r !== false)) m.append(r === null ? el("hr") : el("button", {role: "menuitem", disabled: !r[2], onclick: () => { shut(true); r[2](); }}, icon(r[0]), el("span", {}, r[1]), r[3] ? el("kbd", {}, r[3]) : ""));
+  for (const r of rows.filter(r => r || r === null).filter((r, i, l) => r || i && l[i - 1] && i < l.length - 1)) m.append(r === null ? el("hr") : el("button", {role: "menuitem", disabled: !r[2], onclick: () => { shut(true); r[2](); }}, icon(r[0]), el("span", {}, r[1]), r[3] ? el("kbd", {}, r[3]) : ""));
   m.onkeydown = e => { const b = [...m.querySelectorAll("button:not(:disabled)")], i = b.indexOf(document.activeElement); e.stopPropagation();
     if (e.key === "ArrowDown") b[(i + 1) % b.length].focus(); else if (e.key === "ArrowUp") b[(i - 1 + b.length) % b.length].focus(); else if (e.key === "Escape") shut(true); else return; e.preventDefault(); };
   m.oncontextmenu = e => e.preventDefault();

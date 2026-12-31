@@ -36,6 +36,7 @@ type App struct {
 	order     []string
 	terms     map[string]*Term
 	termOrder []string
+	find      *findScan
 	popped    map[string]string // "term:<conn>" or "files:<conn>" to the window showing it
 	jobs      []*Job
 	opened    map[string]*openCopy
@@ -412,7 +413,7 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, p string) {
 		Cols, Rows                                     int
 		Paths, Marks                                   []string
 		MTime                                          int64
-		Recursive, Forget, Force, PC                   bool
+		Recursive, Forget, Force, PC, Hidden           bool
 		Server                                         *Server
 		Settings                                       json.RawMessage
 		SignIn                                         *signIn
@@ -506,6 +507,12 @@ func (a *App) api(w http.ResponseWriter, r *http.Request, p string) {
 		a.closeTerm(q.ID)
 	case "/api/pop/home": // a panel that was popped out comes back
 		a.tell("close", q.Role)
+	case "/api/find/start":
+		out, err = a.findStart(q.ID, q.FS, q.Path, q.Text, q.Hidden)
+	case "/api/find/stop":
+		a.findStop(q.ID)
+	case "/api/bug": // opens the report on GitHub, filled in; it's only sent when they press the button there
+		err = openInWindows(bugPage(q.Text, q.Path))
 	case "/api/job/check":
 		if q.Job != nil {
 			out, err = a.clashes(q.Job)

@@ -162,7 +162,9 @@ func (a *App) lookForUpdate(api string) error {
 		return nil
 	}
 	u := &update{Version: strings.TrimPrefix(rel.Tag, "v"), Page: rel.Page}
+	app := false
 	for _, x := range rel.Assets {
+		app = app || strings.HasSuffix(x.Name, ".apk")
 		if !strings.HasPrefix(x.URL, "https://github.com/"+project+"/releases/download/") && api == githubAPI {
 			continue
 		}
@@ -176,6 +178,11 @@ func (a *App) lookForUpdate(api string) error {
 		}
 	}
 	u.Easy = u.exe != "" && u.list != "" && u.sig != ""
+	if inPhone() { // Android installs apps itself; the page has the new one, when this release has an app at all
+		if u.Easy = false; !app {
+			return nil
+		}
+	}
 	a.mu.Lock()
 	if a.update == nil || a.update.Stage == "" || a.update.Stage == "error" {
 		a.update = u

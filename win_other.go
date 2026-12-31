@@ -2,10 +2,9 @@
 
 package main
 
-// Only so Mercury can be built and tested away from Windows.
+// For the Android app (phone.go), and so Mercury can be built and tested away from Windows.
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -14,14 +13,14 @@ import (
 	"os/exec"
 )
 
-func protect([]byte) ([]byte, error)              { return nil, errors.New("only on Windows") }
-func unprotect([]byte) ([]byte, error)            { return nil, errors.New("only on Windows") }
-func canProtect() bool                            { return false }
+func protect(b []byte) ([]byte, error)            { return phoneProtect(b) }
+func unprotect(b []byte) ([]byte, error)          { return phoneUnprotect(b) }
+func canProtect() bool                            { return phone.lock != nil }
 func recycle(p string) error                      { return os.RemoveAll(p) }
-func driveList() []fs.FileInfo                    { return nil }
+func driveList() []fs.FileInfo                    { return phonePlaces() }
 func hiddenOnPC(fs.FileInfo) bool                 { return false }
-func pickFile(string) string                      { return "" }
-func openInWindows(p string) error                { fmt.Println("open", p); return nil }
+func pickFile(string) string                      { return phonePick() }
+func openInWindows(p string) error                { tellPhone("open", p); return nil }
 func openWindow(url, profile string, _ int) error { fmt.Println(url); return nil }
 func nameWindows()                                {}
 func bringForward()                               {}

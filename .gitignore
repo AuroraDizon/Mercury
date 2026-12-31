@@ -4,3 +4,7 @@ Mercury.exe
 *.old
 *.new
 __pycache__/
+android/out/
+*.jks
+*.pass
+*.apk

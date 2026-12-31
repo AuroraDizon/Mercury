@@ -77,7 +77,7 @@ func (pcFS) Clean(p string) string {
 			return h
 		}
 	}
-	if p == drives && runtime.GOOS == "windows" {
+	if p == drives && (runtime.GOOS == "windows" || inPhone()) {
 		return p
 	}
 	if len(p) == 2 && p[1] == ':' {
@@ -99,6 +99,9 @@ func (pcFS) Join(d, n string) string {
 func (pcFS) Dir(p string) string {
 	if p == drives {
 		return p
+	}
+	if inPhone() && phoneRoot(p) {
+		return drives
 	}
 	if d := filepath.Dir(p); d != p {
 		return d
@@ -165,7 +168,7 @@ func (pcFS) Rename(from, to string) error {
 func (pcFS) Replace(from, to string) error { return os.Rename(from, to) }
 func (pcFS) Remove(p string) error         { return os.Remove(p) }
 func (pcFS) Trash(p string) error {
-	if len(filepath.Clean(p)) < 4 || filepath.Dir(p) == p {
+	if len(filepath.Clean(p)) < 4 || filepath.Dir(p) == p || phoneRoot(filepath.Clean(p)) {
 		return errors.New("That's a whole drive.")
 	}
 	return recycle(p)
@@ -329,6 +332,7 @@ type entry struct {
 	Oct    string `json:"oct"`
 	Owner  string `json:"owner,omitempty"`
 	Hidden bool   `json:"hidden,omitempty"`
+	Base   string `json:"base,omitempty"` // what to show when that isn't the name
 }
 type listing struct {
 	Path    string  `json:"path"`
@@ -356,6 +360,9 @@ func list(f FS, p string) (*listing, error) {
 			} else {
 				e.Broken = true
 			}
+		}
+		if p == drives && inPhone() {
+			e.Base, e.Size = placeName(e.Name), 0
 		}
 		l.Entries = append(l.Entries, e)
 	}

@@ -137,13 +137,14 @@ It also builds on Linux, for trying things out in an ordinary browser:
 | `local.go`, `pty_windows.go` | PowerShell on this PC |
 | `store.go`, `servers.go` | What's saved, and bringing in servers from other programs |
 | `update.go` | One-click updates |
+| `pins_windows.go` | The logo on the taskbar button, and repairing shortcuts to an older copy |
 | `win_windows.go`, `win_other.go` | Everything asked of Windows, and stand-ins for other systems |
 | `web/` | The window: `look.js` colors, `sky.js` stars, `term.js`, `files.js`, `app.js` |
 
 The version is `appVersion` in `main.go`. After changing it or the icon, run
-`python3 tools/winres.py mercury.ico 1.1.0`. After changing `icon.png` or
+`python3 tools/winres.py mercury.ico 1.1.1`. After changing `icon.png` or
 `icon-small.svg` (the simpler one for small sizes), first run
-`node tools/icon.js && python3 tools/ico.py` (needs Playwright). After adding a library, run
+`node tools/icon.js && python3 tools/ico.py && python3 tools/icofix.py mercury.ico` (needs Playwright). After adding a library, run
 `tools/licenses.sh`.
 
 ## Making your own version
@@ -154,9 +155,9 @@ updates from your own releases:
 1. `go run ./tools/signrelease -newkey update.key` makes a key and prints its public half. Keep
    `update.key` private and backed up.
 2. Put your repository and the public half at the top of `update.go`.
-3. For each release, run `go run ./tools/signrelease -key update.key -version 1.1.0 -out release Mercury.exe`
+3. For each release, run `go run ./tools/signrelease -key update.key -version 1.1.1 -out release Mercury.exe`
    and add `Mercury.exe`, `Mercury-update.json` and `Mercury-update.json.sig` to a release tagged
-   `v1.1.0`. Releases marked "pre-release" aren't seen.
+   `v1.1.1`. Releases marked "pre-release" aren't seen.
 
 Pull requests are welcome too. Small, focused changes are the easiest to look at.
 

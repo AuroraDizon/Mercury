@@ -249,7 +249,7 @@ func openWindow(address, profile string, port int) error {
 				continue
 			}
 			cmd := exec.Command(p, "--app="+address, "--user-data-dir="+profile, "--no-first-run", "--no-default-browser-check",
-				"--disable-sync", "--window-size=1440,920", "--disable-extensions", "--disable-default-apps", "--no-pings", "--disable-breakpad", "--disable-background-mode",
+				"--disable-sync", "--window-size=1440,920", "--disable-extensions", "--disable-default-apps", "--no-pings", "--disable-breakpad", "--disable-component-update", "--disable-background-networking", "--disable-domain-reliability", "--disable-component-extensions-with-background-pages", "--disable-background-mode",
 				"--disable-background-timer-throttling", "--disable-renderer-backgrounding",
 				"--disable-features=SpareRendererForSitePerProcess,MediaRouter,Translate,OptimizationHints,AutofillServerCommunication,msEdgeShopping,msUndersideButton,EdgeCollections,msEdgeSidebarV2")
 			if cmd.Start() == nil {
@@ -370,9 +370,11 @@ func nameWindows() {
 	go func() {
 		runtime.LockOSThread()
 		pCoInitializeEx.Call(0, 2)
+		fixPins(pinPlaces(), exe, iconPlace(exe))
 		done := map[uintptr]bool{}
 		for i := 0; ; i++ {
 			eachWindow(func(h uintptr, _ string) {
+				giveIcon(h, !done[h], i%5 == 0)
 				if !done[h] && tag(h, exe) {
 					done[h] = true
 				}
@@ -400,7 +402,7 @@ func tag(h uintptr, exe string) bool {
 	}
 	set(2, `"`+exe+`"`) // the name, command and icon first: Windows reads them when the ID changes
 	set(4, "Mercury")
-	set(3, exe+",0")
+	set(3, iconPlace(exe)+",0")
 	set(5, "Mercury.Desktop")
 	return true
 }

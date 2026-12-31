@@ -18,6 +18,7 @@ import (
 )
 
 type jobAsk struct {
+	ID    string   `json:"id"`   // the window picks it, so it knows the job before the first news of it
 	From  string   `json:"from"` // "pc" or a connection
 	Paths []string `json:"paths"`
 	To    string   `json:"to"`
@@ -206,7 +207,11 @@ func (a *App) startJob(q *jobAsk) (any, error) {
 	if n := len(q.Paths) - 1; n > 0 {
 		title += " and " + strconv.Itoa(n) + " more"
 	}
-	j := &Job{id: newID(6), title: title, up: q.To != "pc", state: "counting", start: time.Now(), lastAt: time.Now(), stop: make(chan struct{}), to: q.To, dir: dir, from: q.From, move: q.Move}
+	id := q.ID
+	if len(id) < 6 || len(id) > 40 {
+		id = newID(6)
+	}
+	j := &Job{id: id, title: title, up: q.To != "pc", state: "counting", start: time.Now(), lastAt: time.Now(), stop: make(chan struct{}), to: q.To, dir: dir, from: q.From, move: q.Move}
 	a.mu.Lock()
 	a.jobs = append(a.jobs, j)
 	a.mu.Unlock()
@@ -399,7 +404,7 @@ func (a *App) copyOne(j *Job, src, dst FS, it copyItem, q *jobAsk) {
 	j.file = name
 	j.mu.Unlock()
 	if have, err := dst.Stat(it.to); err == nil {
-		if q.Clash == "skip" || (q.Clash == "newer" && !it.time.Truncate(time.Second).After(have.ModTime())) || q.Clash == "" {
+		if q.Clash == "skip" || q.Clash == "none" || (q.Clash == "newer" && !it.time.Truncate(time.Second).After(have.ModTime())) || q.Clash == "" {
 			j.mu.Lock()
 			j.skipped++
 			j.total -= it.size
