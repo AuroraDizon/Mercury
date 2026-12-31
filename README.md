@@ -7,7 +7,7 @@ side, and drag files between your PC and the server on the other. One small prog
 and nothing to set up on the server.
 
 Mercury is named after the messenger of the gods, because carrying things back and forth is his job.
-It's part of the [Solless solar system](https://auroradizon.github.io) of apps, next to
+It's part of the [Nox Requiem solar system](https://nox-requiem.github.io) of apps, next to
 [Sol Light](https://github.com/AuroraDizon/SolLight), the sun.
 
 > **Public beta.** Mercury works, but it's new. Expect rough edges, and please
@@ -163,6 +163,6 @@ Pull requests are welcome too. Small, focused changes are the easiest to look at
 
 ## License
 
-MIT, by Solless. See [LICENSE](LICENSE). Mercury is built on [xterm.js](https://xtermjs.org),
+MIT, by Nox Requiem. See [LICENSE](LICENSE). Mercury is built on [xterm.js](https://xtermjs.org),
 [Go's SSH library](https://pkg.go.dev/golang.org/x/crypto/ssh), [pkg/sftp](https://github.com/pkg/sftp)
 and others, which keep their own licenses, as do the fonts: [web/licenses.txt](web/licenses.txt).
